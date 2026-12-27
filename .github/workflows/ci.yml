@@ -7,7 +7,9 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04, which only publishes the newest patch of each Ruby series.
+    # Pin 24.04 so this PR can still install Ruby 3.2.2 from .ruby-version.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
@@ -41,7 +43,7 @@ jobs:
           SECRET_KEY_BASE_DUMMY: "1"
 
   security:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
