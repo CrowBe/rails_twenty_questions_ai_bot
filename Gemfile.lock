@@ -108,15 +108,6 @@ GEM
     drb (2.3.2)
     erb (6.1.0)
     erubi (1.13.1)
-    event_stream_parser (1.0.2)
-    faraday (2.17.0)
-      faraday-net_http (>= 2.0, < 3.6)
-      json
-      logger
-    faraday-multipart (1.2.0)
-      multipart-post (~> 2.0)
-    faraday-net_http (3.5.0)
-      net-http (~> 0.5)
     globalid (1.5.0)
       activesupport (>= 6.1)
     i18n (1.15.2)
@@ -150,10 +141,6 @@ GEM
     mini_mime (1.1.5)
     minitest (5.27.0)
     msgpack (1.8.8)
-    multipart-post (2.4.1)
-    net-http (0.11.1)
-      net-protocol (>= 0.3.0)
-      uri (>= 0.11.1)
     net-imap (0.6.10)
       date
       net-protocol
@@ -231,10 +218,6 @@ GEM
     reline (0.8.0)
       io-console (~> 0.9)
     rexml (3.5.3)
-    ruby-openai (8.3.0)
-      event_stream_parser (>= 0.3.0, < 2.0.0)
-      faraday (>= 1)
-      faraday-multipart (>= 1)
     rubyzip (3.10.0)
     securerandom (0.4.1)
     selenium-webdriver (4.44.0)
@@ -294,7 +277,6 @@ DEPENDENCIES
   pg (~> 1.1)
   puma (>= 5.0)
   rails (= 8.1.4.1)
-  ruby-openai
   selenium-webdriver
   sprockets-rails
   stimulus-rails
