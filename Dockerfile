@@ -11,7 +11,9 @@ WORKDIR /rails
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \
-    BUNDLE_WITHOUT="development"
+    BUNDLE_WITHOUT="development" \
+    DATABASE_PATH="/rails/storage/production.sqlite3" \
+    PORT="3000"
 
 
 # Throw-away build stage to reduce size of final image
