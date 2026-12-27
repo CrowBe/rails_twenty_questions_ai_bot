@@ -10,7 +10,7 @@ class MessageTest < ActiveSupport::TestCase
   end
 
   test "accepts a complete message" do
-    message = Message.new(content: "Ready", role: "user", session_id: 1)
+    message = Message.new(content: "Ready", role: "user", session_id: "browser-session")
     assert message.valid?
   end
 end
