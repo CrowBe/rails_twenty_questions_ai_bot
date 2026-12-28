@@ -66,7 +66,7 @@ class MessagesController < ApplicationController
         session[:num_questions] = num_questions.to_i + 1
         # If we get here we have successfully created a message and a reply and saved them so return to the chat screen with a fresh list of messages
         @messages = Message.where(session_id: session_id).order(created_at: :desc)
-        redirect_to messages_url, notice: "Message was successfully created."
+        redirect_to messages_url
       
         # rescue failed message save and raise error, undo user message create as well
       rescue ActiveRecord::RecordInvalid
@@ -103,8 +103,12 @@ class MessagesController < ApplicationController
     end
     # Checks in our session to see if a logged in user exists
     def check_authenticated
-      if current_user.blank?
-        render plain: '401 Unauthorized', status: :unauthorized
+      return if current_user.present?
+
+      if request.format.html?
+        redirect_to root_path, alert: "Please log in to play."
+      else
+        render plain: "401 Unauthorized", status: :unauthorized
       end
     end
 

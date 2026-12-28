@@ -1,0 +1,14 @@
+<button type="button"
+        class="btn btn-ghost btn-sm btn-square"
+        data-controller="theme"
+        data-action="theme#toggle"
+        aria-pressed="false"
+        title="Toggle light or dark theme">
+  <span class="sr-only" data-theme-target="label">Dark theme</span>
+  <svg data-theme-target="sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364-1.414-1.414M7.05 7.05 5.636 5.636m12.728 0-1.414 1.414M7.05 16.95l-1.414 1.414M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/>
+  </svg>
+  <svg data-theme-target="moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="hidden h-5 w-5" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5Z"/>
+  </svg>
+</button>

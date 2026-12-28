@@ -3,6 +3,7 @@ Rails.application.routes.draw do
   root 'user_sessions#new'
   
   resources :user_sessions, only: [:new, :create]
+  delete "/logout", to: "user_sessions#destroy", as: :logout
   delete '/destroy_messages', controller:'messages', action:'destroy_all'
   resources :messages, only: [:index, :create]
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
