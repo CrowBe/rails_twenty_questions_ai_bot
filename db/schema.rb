@@ -10,11 +10,11 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2024_05_29_102614) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_235000) do
   create_table "messages", force: :cascade do |t|
     t.text "content"
     t.string "role"
-    t.integer "session_id"
+    t.string "session_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end

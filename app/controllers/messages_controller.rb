@@ -34,7 +34,7 @@ class MessagesController < ApplicationController
         # This should happen the first time you play, and every time you restart the game
         if chat_history.blank?
           chat_history = [chat_session.system_prompt]
-          Message.all.order(:created_at).each do |msg|
+          Message.where(session_id: session_id).order(:created_at).each do |msg|
             chat_history << {
               role: msg.role,
               content: msg.content
@@ -80,8 +80,7 @@ class MessagesController < ApplicationController
   def destroy_all
     Message.transaction do
       begin
-        # From database get all messages and loop through each and call destroy!
-        Message.all.each(&:destroy!)
+        Message.where(session_id: session_id).find_each(&:destroy!)
         session[:num_questions] = 0
         session[:chat_history] = []
         redirect_to messages_url, notice: "Chat history has been cleared!" 
@@ -96,9 +95,8 @@ class MessagesController < ApplicationController
     def set_message
       @message = Message.find(params[:id])
     end
-    # Placeholder for possible future functionality
     def session_id
-      1
+      session[:game_session_id] ||= request.session.id.to_s.presence || SecureRandom.uuid
     end
     # Checks in our session to see if a logged in user exists
     def check_authenticated
