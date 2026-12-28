@@ -1,26 +1,18 @@
-# PostgreSQL. Versions 9.3 and up are supported.
-#
-# Do not put passwords in this file. Use DATABASE_URL, or DATABASE_PASSWORD
-# and the other DATABASE_* variables listed in .env.example.
-#
+# SQLite. Do not put secrets in this file.
+# Production stores the database file at DATABASE_PATH, defaulting to storage/.
 default: &default
-  adapter: postgresql
-  encoding: unicode
+  adapter: sqlite3
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-  username: <%= ENV.fetch("DATABASE_USERNAME", "postgres") %>
-  password: <%= ENV["DATABASE_PASSWORD"] %>
-  host: <%= ENV.fetch("DATABASE_HOST", "127.0.0.1") %>
-  port: <%= ENV.fetch("DATABASE_PORT", 5432) %>
+  timeout: 5000
 
 development:
   <<: *default
-  database: <%= ENV.fetch("DATABASE_NAME", "chat_app_development") %>
+  database: storage/development.sqlite3
 
 test:
   <<: *default
-  database: <%= ENV.fetch("DATABASE_NAME", "chat_app_test") %>
+  database: storage/test.sqlite3
 
 production:
   <<: *default
-  database: <%= ENV.fetch("DATABASE_NAME", "chat_app_production") %>
-  url: <%= ENV["DATABASE_URL"] %>
+  database: <%= ENV.fetch("DATABASE_PATH") { "storage/production.sqlite3" } %>
