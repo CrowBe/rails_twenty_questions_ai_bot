@@ -23,20 +23,46 @@ class GameTest < ActiveSupport::TestCase
     assert_equal ["Is it alive?", "Is it a mammal?"], @game.asked_questions
   end
 
-  test "detects a guess and a win confirmation" do
-    Message.create!(session_id: "game-test", role: "assistant", content: "Is it a bicycle?")
+  test "yes variants never confirm a win regardless of the question wording" do
+    question = Message.create!(session_id: "game-test", role: "assistant", content: "Is it a living thing?")
 
-    assert @game.guess_pending?
-    assert @game.win_confirmation?("You got it!")
-    assert @game.win_confirmation?("yes")
-    assert_not @game.win_confirmation?("no")
+    [
+      "Is it a living thing?", "Is it a bicycle?", "Is it an animal?", "Is it the sun?",
+      "Are you thinking of a bicycle?", "My guess is a bicycle.",
+      "I'm guessing a bicycle.", "I am guessing a bicycle.", "Is it bigger than a breadbox?"
+    ].each do |content|
+      question.update!(content: content)
+
+      ["Yes", "y", "yeah", "yep", " YES! ", "Yeah.", "YEP?"].each do |answer|
+        assert_not @game.win_confirmation?(answer), "#{answer.inspect} must not win after #{content.inspect}"
+      end
+      assert @game.playing?
+      assert_equal 1, @game.question_count
+    end
   end
 
-  test "does not treat a normal yes/no question as a guess" do
-    Message.create!(session_id: "game-test", role: "assistant", content: "Is it bigger than a breadbox?")
+  test "explicit win confirmations do not depend on question wording" do
+    question = Message.create!(session_id: "game-test", role: "assistant", content: "Is it alive?")
 
-    assert_not @game.guess_pending?
-    assert_not @game.win_confirmation?("yes")
+    ["Is it alive?", "Is it a living thing?", "Is it a bicycle?"].each do |content|
+      question.update!(content: content)
+
+      [
+        "You got it!", "Correct", "That's it", "Thats it", "That's right", "Thats right",
+        "Yes you got it", "  YOU GOT IT!!!  "
+      ].each do |answer|
+        assert @game.win_confirmation?(answer), "#{answer.inspect} must win after #{content.inspect}"
+      end
+    end
+  end
+
+  test "wrong guesses and negative answers do not confirm a win" do
+    Message.create!(session_id: "game-test", role: "assistant", content: "Is it a bicycle?")
+
+    ["Wrong guess", "Wrong", "Nope", "No"].each do |answer|
+      assert_not @game.win_confirmation?(answer)
+    end
+    assert @game.playing?
   end
 
   test "tracks won and lost states in the session" do
