@@ -9,5 +9,7 @@ class MessagesTest < ApplicationSystemTestCase
 
     assert_selector "h1", text: "20 Questions"
     assert_selector "a", text: "New Game"
+    assert_selector "button", text: "I'm ready, start!"
+    assert_text "Question 0 / 20"
   end
 end

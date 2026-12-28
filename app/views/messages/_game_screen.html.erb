@@ -1,0 +1,130 @@
+<div id="game-screen"
+     class="app-shell mx-auto flex w-full max-w-3xl flex-col overflow-hidden bg-base-100 shadow-xl sm:my-0"
+     data-controller="chat"
+     data-action="submit->chat#handleSubmit">
+  <header class="sticky top-0 z-20 border-b border-base-300 bg-base-100/95 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <div class="min-w-0 flex-1">
+        <h1 class="truncate font-display text-base font-bold leading-none sm:text-2xl">20 Questions</h1>
+      </div>
+      <%= render "shared/theme_toggle" %>
+      <%= link_to "New Game", destroy_messages_path, data: { turbo_method: :delete }, class: "btn btn-secondary btn-xs shrink-0 sm:btn-sm" %>
+      <%= button_to "Log out", logout_path, method: :delete, class: "btn btn-ghost btn-xs shrink-0 sm:btn-sm", form_class: "shrink-0" %>
+    </div>
+    <div id="game-progress" class="mt-2 space-y-1">
+      <div class="flex items-center justify-between gap-2">
+        <p class="font-display text-xs font-semibold sm:text-sm"><%= question_progress_label(@game) %></p>
+        <span class="badge badge-primary badge-sm font-display"><%= @game.question_count %>/20</span>
+      </div>
+      <progress class="progress progress-primary h-2 w-full"
+                value="<%= @game.question_count %>"
+                max="20"
+                aria-label="Questions used"></progress>
+    </div>
+  </header>
+
+  <main id="messages"
+        class="flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-3 py-4 pb-6"
+        data-controller="scroll-bottom"
+        data-chat-target="feed">
+    <% if notice.present? && notice != "Message was successfully created." %>
+      <div role="status" class="alert alert-success">
+        <span><%= notice %></span>
+      </div>
+    <% end %>
+
+    <% if @game.idle? && !@game.needs_retry? %>
+      <section id="start-card" class="card border border-base-300 bg-base-200 shadow-md">
+        <div class="card-body items-center gap-4 text-center">
+          <div class="w-16 rounded-full bg-base-100 p-2 shadow">
+            <%= image_tag "robot-icon-niki-2.png", alt: "Bot", class: "rounded-full" %>
+          </div>
+          <h2 class="card-title font-display text-2xl">Ready to play?</h2>
+          <p class="max-w-sm text-sm sm:text-base">Think of anything — I'll try to guess it in 20 yes/no questions.</p>
+          <%= button_to "I'm ready, start!",
+                start_messages_path,
+                method: :post,
+                class: "btn btn-primary btn-lg font-display",
+                form: { data: { chat_role: "start" } } %>
+        </div>
+      </section>
+    <% end %>
+
+    <% @messages.each do |message| %>
+      <%= render message %>
+    <% end %>
+
+    <% if @game.needs_retry? && !@game.finished? %>
+      <div id="chat-error" role="alert" class="alert alert-error items-start">
+        <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <span>Sorry, I couldn't get a reply just now. Please try again.</span>
+          <%= button_to "Retry",
+                retry_messages_path,
+                method: :post,
+                class: "btn btn-sm btn-outline font-display",
+                form: { data: { chat_role: "retry" } } %>
+        </div>
+      </div>
+    <% elsif alert.present? %>
+      <div role="alert" class="alert alert-error">
+        <span><%= alert %></span>
+      </div>
+    <% end %>
+
+    <% if @game.won? %>
+      <section id="end-card" class="card border border-success/40 bg-success/10 shadow-md">
+        <div class="card-body items-center gap-3 text-center">
+          <h2 class="card-title font-display text-2xl">Guessed in <%= @game.question_count %> questions!</h2>
+          <p>Nice one — I got it.</p>
+          <%= button_to "Play Again", destroy_messages_path, method: :delete, class: "btn btn-primary btn-lg font-display" %>
+        </div>
+      </section>
+    <% elsif @game.lost? %>
+      <section id="end-card" class="card border border-warning/40 bg-warning/10 shadow-md">
+        <div class="card-body items-center gap-3 text-center">
+          <h2 class="card-title font-display text-2xl">You stumped the bot after 20 questions!</h2>
+          <p>That was a tricky one. Want another round?</p>
+          <%= button_to "Play Again", destroy_messages_path, method: :delete, class: "btn btn-primary btn-lg font-display" %>
+        </div>
+      </section>
+    <% end %>
+  </main>
+
+  <footer class="sticky bottom-0 z-20 border-t border-base-300 bg-base-100 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <% if @game.playing? && !@game.needs_retry? %>
+      <div id="quick-replies" class="mb-3 space-y-2">
+        <div class="flex flex-wrap gap-2">
+          <% MessagesHelper::STANDARD_REPLIES.each do |reply| %>
+            <%= button_to reply,
+                  messages_path,
+                  method: :post,
+                  params: { message: { content: reply } },
+                  class: "btn btn-sm btn-outline font-display",
+                  form: { data: { chat_role: "answer", chat_content: reply } },
+                  data: { chat_target: "chip" } %>
+          <% end %>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <% MessagesHelper::GUESS_REPLIES.each do |reply| %>
+            <%= button_to reply,
+                  messages_path,
+                  method: :post,
+                  params: { message: { content: reply } },
+                  class: "btn btn-sm font-display #{@game.guess_pending? ? "btn-accent" : "btn-ghost"}",
+                  form: { data: { chat_role: "answer", chat_content: reply } },
+                  data: { chat_target: "chip" } %>
+          <% end %>
+        </div>
+      </div>
+      <%= render "form", message: Message.new, disabled: false %>
+    <% elsif @game.finished? %>
+      <p class="text-center text-sm opacity-70">Game over — tap Play Again for a new round.</p>
+    <% elsif @game.needs_retry? %>
+      <p class="text-center text-sm opacity-70">Your last reply is saved. Tap Retry to ask the bot again.</p>
+    <% elsif @game.idle? %>
+      <p class="text-center text-sm opacity-70">Tap I'm ready, start! when you have something in mind.</p>
+    <% else %>
+      <%= render "form", message: Message.new, disabled: true %>
+    <% end %>
+  </footer>
+</div>
