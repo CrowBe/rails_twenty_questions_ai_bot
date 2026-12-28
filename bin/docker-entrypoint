@@ -1,9 +1,25 @@
 #!/bin/bash -e
 
+db_path="${DATABASE_PATH:-storage/production.sqlite3}"
+db_dir="$(dirname "$db_path")"
+
+prepare_runtime_dirs() {
+  mkdir -p "$db_dir" storage tmp tmp/cache tmp/cache/bootsnap tmp/pids log
+}
+
+# Railway volumes are mounted as root. Fix ownership, then drop privileges.
+if [ "$(id -u)" = "0" ]; then
+  prepare_runtime_dirs
+  chown -R rails:rails storage tmp log db
+  if [ "$db_dir" != "/" ] && [ "$db_dir" != "." ]; then
+    chown -R rails:rails "$db_dir"
+  fi
+  exec gosu rails:rails "$0" "$@"
+fi
+
 # If running the rails server then create or migrate the SQLite database.
 if [ "${1}" == "./bin/rails" ] && [ "${2}" == "server" ]; then
-  db_path="${DATABASE_PATH:-storage/production.sqlite3}"
-  mkdir -p "$(dirname "$db_path")"
+  prepare_runtime_dirs
   ./bin/rails db:prepare
 fi
 

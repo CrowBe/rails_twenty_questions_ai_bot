@@ -21,6 +21,18 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "New Chat"
   end
 
+  test "redirects to the plain messages page after posting a question" do
+    sign_in
+    stub_openrouter("Is it bigger than a breadbox?")
+
+    post messages_url, params: { message: { content: "yes" } }
+
+    assert_response :redirect
+    assert_equal "http://www.example.com/messages", response.location
+    assert_equal "/messages", URI.parse(response.location).path
+    assert_no_match(/ActiveRecord/, response.location)
+  end
+
   test "posts a question to OpenRouter and saves the parsed reply" do
     sign_in
     stub_openrouter("Is it bigger than a breadbox?")
@@ -30,6 +42,8 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :redirect
+    assert_equal messages_url, response.location
+    assert_equal "/messages", URI.parse(response.location).path
     follow_redirect!
     assert_response :success
     user_message, assistant_message = Message.order(:created_at).last(2)
