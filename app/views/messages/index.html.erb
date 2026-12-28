@@ -1,5 +1,8 @@
 <div class="chat-container">
-  <p style="color: green;margin:0;padding:0;"><%= notice %></p> 
+  <p style="color: green;margin:0;padding:0;"><%= notice %></p>
+  <% if alert.present? %>
+    <p style="color: red;margin:0;padding:0;"><%= alert %></p>
+  <% end %>
   <h1 class="page-title">&#128512; 20 Questions</h1>
   <h4>
     Current Count: <%= [@messages.where(role: "assistant").count - 1, 0].max%>

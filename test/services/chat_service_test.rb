@@ -14,57 +14,87 @@ class ChatServiceTest < ActiveSupport::TestCase
   end
 
   test "posts chat history to OpenRouter and returns the assistant message" do
-    captured = nil
-    http = fake_http do |request|
-      captured = request
-      success_response("Does it fit in a pocket?")
-    end
+    stub_openrouter("Does it fit in a pocket?")
 
-    service = ChatService.new(initial_prompt: "Play 20 questions", http: http)
+    service = ChatService.new(initial_prompt: "Play 20 questions")
     reply = service.call(chat_history: [{ role: "user", content: "ready" }])
 
     assert_equal "Does it fit in a pocket?", reply
-    assert_equal "https://openrouter.ai/api/v1/chat/completions", captured.uri.to_s
-    assert_equal "Bearer test-openrouter-key", captured["Authorization"]
-    body = JSON.parse(captured.body)
-    assert_equal "google/gemma-4-26b-a4b-it:free", body["model"]
-    assert_equal [{ "role" => "user", "content" => "ready" }], body["messages"]
+    assert_requested :post, OPENROUTER_CHAT_URL do |request|
+      body = JSON.parse(request.body)
+      request.headers["Authorization"].to_s.start_with?("Bearer ") &&
+        request.headers["Content-Type"].to_s.include?("application/json") &&
+        body["model"] == "google/gemma-4-26b-a4b-it:free" &&
+        body["messages"] == [{ "role" => "user", "content" => "ready" }]
+    end
   end
 
   test "uses OPENROUTER_MODEL when it is a :free model" do
     ENV["OPENROUTER_MODEL"] = "google/gemma-4-31b-it:free"
-    captured = nil
-    http = fake_http do |request|
-      captured = request
-      success_response("Is it alive?")
-    end
+    stub_openrouter("Is it alive?")
 
-    ChatService.new(initial_prompt: "Play 20 questions", http: http)
+    ChatService.new(initial_prompt: "Play 20 questions")
       .call(chat_history: [{ role: "user", content: "ready" }])
 
-    assert_equal "google/gemma-4-31b-it:free", JSON.parse(captured.body)["model"]
+    assert_requested :post, OPENROUTER_CHAT_URL do |request|
+      JSON.parse(request.body)["model"] == "google/gemma-4-31b-it:free"
+    end
   end
 
   test "refuses a model that is not marked :free" do
     ENV["OPENROUTER_MODEL"] = "openai/gpt-4o"
-    http = fake_http { flunk "HTTP should not be called for a paid model" }
+    stub_openrouter("should not be used")
 
     error = assert_raises(ChatService::Error) do
-      ChatService.new(initial_prompt: "Play 20 questions", http: http)
+      ChatService.new(initial_prompt: "Play 20 questions")
         .call(chat_history: [{ role: "user", content: "ready" }])
     end
     assert_match(/:free/, error.message)
+    assert_not_requested :post, OPENROUTER_CHAT_URL
   end
 
   test "refuses to call OpenRouter without OPENROUTER_API_KEY" do
     ENV.delete("OPENROUTER_API_KEY")
-    http = fake_http { flunk "HTTP should not be called without a key" }
+    stub_openrouter("should not be used")
 
     error = assert_raises(ChatService::Error) do
-      ChatService.new(initial_prompt: "Play 20 questions", http: http)
+      ChatService.new(initial_prompt: "Play 20 questions")
         .call(chat_history: [{ role: "user", content: "ready" }])
     end
     assert_match(/OPENROUTER_API_KEY/, error.message)
+    assert_not_requested :post, OPENROUTER_CHAT_URL
+  end
+
+  test "raises a service error when OpenRouter returns 5xx" do
+    stub_openrouter("upstream failed", status: 503)
+
+    log = capture_rails_log do
+      error = assert_raises(ChatService::Error) do
+        ChatService.new(initial_prompt: "Play 20 questions")
+          .call(chat_history: [{ role: "user", content: "ready" }])
+      end
+      assert_match(/HTTP 503/, error.message)
+    end
+
+    assert_match(/OpenRouter request failed with HTTP 503/, log)
+    assert_no_match(/#{Regexp.escape(ENV.fetch("OPENROUTER_API_KEY"))}/, log)
+    assert_no_match(/Authorization/i, log)
+  end
+
+  test "raises a service error when the OpenRouter request times out" do
+    stub_openrouter_timeout
+
+    log = capture_rails_log do
+      error = assert_raises(ChatService::Error) do
+        ChatService.new(initial_prompt: "Play 20 questions")
+          .call(chat_history: [{ role: "user", content: "ready" }])
+      end
+      assert_match(/OpenRouter request failed/, error.message)
+    end
+
+    assert_match(/OpenRouter network error/, log)
+    assert_no_match(/#{Regexp.escape(ENV.fetch("OPENROUTER_API_KEY"))}/, log)
+    assert_no_match(/Authorization/i, log)
   end
 
   test "exposes the system prompt in chat format" do
@@ -73,24 +103,6 @@ class ChatServiceTest < ActiveSupport::TestCase
   end
 
   private
-
-  def fake_http(&block)
-    test = self
-    client = Object.new
-    client.define_singleton_method(:request) do |request|
-      test.instance_exec(request, &block)
-    end
-    client
-  end
-
-  def success_response(content)
-    response = Net::HTTPOK.new("1.1", "200", "OK")
-    response.instance_variable_set(:@body, {
-      "choices" => [{ "message" => { "content" => content } }]
-    }.to_json)
-    response.instance_variable_set(:@read, true)
-    response
-  end
 
   def restore_env(name, value)
     if value.nil?

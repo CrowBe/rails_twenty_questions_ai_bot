@@ -73,4 +73,5 @@ group :test do
   gem "selenium-webdriver"
   # Keep Minitest 5: this app's Rails test runner is not compatible with Minitest 6.
   gem "minitest", "~> 5.25"
+  gem "webmock"
 end

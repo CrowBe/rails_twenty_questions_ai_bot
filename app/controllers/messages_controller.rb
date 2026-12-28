@@ -74,6 +74,9 @@ class MessagesController < ApplicationController
         render :new, status: :unprocessable_entity
       end
     end
+  rescue ChatService::Error => error
+    Rails.logger.error("Chat request failed: #{error.class}: #{error.message}")
+    redirect_to messages_url, alert: "Sorry, I couldn't get a reply just now. Please try again."
   end
 
   # function to destroy every message in the database (clear chat history)
