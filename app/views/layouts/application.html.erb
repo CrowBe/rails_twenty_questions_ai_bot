@@ -1,16 +1,29 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="retro">
   <head>
-    <title>ChatApp</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>20 Questions</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-    <%= favicon_link_tag asset_path('robot-icon-niki-2.png') %>
-    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= favicon_link_tag asset_path("robot-icon-niki-2.png") %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem("twenty-questions-theme")
+          if (theme === "coffee" || theme === "retro") {
+            document.documentElement.setAttribute("data-theme", theme)
+          }
+        } catch (error) {}
+      })()
+    </script>
   </head>
 
-  <body>
+  <body class="bg-base-200 text-base-content antialiased">
     <%= yield %>
   </body>
 </html>

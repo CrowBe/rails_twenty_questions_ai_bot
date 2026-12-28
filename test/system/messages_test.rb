@@ -8,6 +8,6 @@ class MessagesTest < ApplicationSystemTestCase
     click_on "Let's Play!"
 
     assert_selector "h1", text: "20 Questions"
-    assert_selector "a", text: "New Chat"
+    assert_selector "a", text: "New Game"
   end
 end

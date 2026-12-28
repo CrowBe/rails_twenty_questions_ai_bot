@@ -17,6 +17,9 @@ gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
 gem "importmap-rails"
 
+# Tailwind CSS via the standalone CLI (no Node.js) [https://github.com/rails/tailwindcss-rails]
+gem "tailwindcss-rails", "~> 4.0"
+
 # Hotwire's SPA-like page accelerator [https://turbo.hotwired.dev]
 gem "turbo-rails"
 

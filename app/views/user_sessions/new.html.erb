@@ -1,16 +1,51 @@
-<!-- app/views/user_sessions/new.html.erb -->
-<div id='login-container'> 
-<h1>Login page</h1>
-<%= form_with model: @user, url: user_sessions_path do |f| %>
-  <div>
-    <%= f.text_field :name , :class => "login-input" , placeholder: "Username" %>
+<div class="app-shell flex items-center justify-center px-4 py-6">
+  <div class="card w-full max-w-md bg-base-100 shadow-xl">
+    <div class="card-body gap-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="badge badge-primary font-display">Retro arcade</p>
+          <h1 class="mt-3 font-display text-4xl font-bold leading-tight">20 Questions</h1>
+          <p class="mt-2 text-base opacity-80">Sign in and see if the bot can guess what you are thinking.</p>
+        </div>
+        <%= render "shared/theme_toggle" %>
+      </div>
+
+      <% if flash[:alert].present? %>
+        <div role="alert" class="alert alert-error">
+          <span><%= flash[:alert] %></span>
+        </div>
+      <% end %>
+      <% if flash[:notice].present? %>
+        <div role="status" class="alert alert-success">
+          <span><%= flash[:notice] %></span>
+        </div>
+      <% end %>
+
+      <%= form_with model: @user, url: user_sessions_path, class: "flex flex-col gap-4" do |f| %>
+        <div class="flex w-full flex-col gap-1">
+          <%= f.label :name, "Username", class: "font-semibold" %>
+          <%= f.text_field :name, class: "input input-bordered w-full", autocomplete: "username", required: true %>
+        </div>
+
+        <div class="flex w-full flex-col gap-1" data-controller="password-visibility">
+          <%= f.label :password, "Password", class: "font-semibold" %>
+          <div class="join w-full">
+            <%= f.password_field :password,
+                  class: "input input-bordered join-item w-full min-w-0",
+                  autocomplete: "current-password",
+                  required: true,
+                  data: { password_visibility_target: "input" } %>
+            <button type="button"
+                    class="btn join-item"
+                    data-password-visibility-target="button"
+                    data-action="password-visibility#toggle"
+                    aria-pressed="false"
+                    aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <%= f.submit "Let's Play!", class: "btn btn-primary btn-block font-display text-lg" %>
+      <% end %>
+    </div>
   </div>
-  <h1>  </h1>
-  <div>
-    <%= f.password_field :password, :class => "login-input" , placeholder: "Password" %>
-  </div>
-  <p>
-    <%= f.submit "Let's Play!",  :class => "eightbit-btn" %>
-  </p>
 </div>
-<% end %>

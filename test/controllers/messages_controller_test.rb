@@ -3,22 +3,33 @@ require "test_helper"
 class MessagesControllerTest < ActionDispatch::IntegrationTest
   test "redirects unauthenticated visitors away from the game" do
     get messages_url
-    assert_response :unauthorized
+    assert_redirected_to root_url
+    follow_redirect!
+    assert_response :success
+    assert_select "h1", text: /20 Questions/
+    assert_select "label", text: "Username"
   end
 
   test "rejects unauthenticated message posts" do
     assert_no_difference("Message.count") do
       post messages_url, params: { message: { content: "yes" } }
     end
-    assert_response :unauthorized
+    assert_redirected_to root_url
   end
 
   test "renders the game for a signed-in player" do
     sign_in
     get messages_url
     assert_response :success
+    assert_select "title", text: "20 Questions"
+    assert_select "meta[name=viewport][content=?]", "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    assert_select "html[data-theme=retro]"
     assert_select "h1", text: /20 Questions/
-    assert_select "a", text: "New Chat"
+    assert_select "a", text: "New Game"
+    assert_select "button", text: "Log out"
+    assert_select ".chat.chat-start"
+    assert_no_match(/Message was successfully created/, response.body)
+    assert_no_match(/female-icon-niki/, response.body)
   end
 
   test "redirects to the plain messages page after posting a question" do
@@ -79,7 +90,7 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to messages_url
     follow_redirect!
     assert_response :success
-    assert_select "p", text: "Sorry, I couldn't get a reply just now. Please try again."
+    assert_select "[role=alert]", text: "Sorry, I couldn't get a reply just now. Please try again."
     assert_match(/Chat request failed/, log)
     assert_no_match(/#{Regexp.escape(ENV.fetch("OPENROUTER_API_KEY"))}/, log)
     assert_no_match(/Authorization/i, log)
@@ -98,7 +109,7 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to messages_url
     follow_redirect!
     assert_response :success
-    assert_select "p", text: "Sorry, I couldn't get a reply just now. Please try again."
+    assert_select "[role=alert]", text: "Sorry, I couldn't get a reply just now. Please try again."
     assert_match(/Chat request failed/, log)
     assert_no_match(/#{Regexp.escape(ENV.fetch("OPENROUTER_API_KEY"))}/, log)
     assert_no_match(/Authorization/i, log)

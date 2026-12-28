@@ -1,10 +1,21 @@
-<p id="<%= dom_id message %>" class="<%=message.role%>-card message">
-  <% if message.role == "assistant"%>
-    <%=  image_tag("robot-icon-niki-2.png", width: 50) %>
-  <%else%>
-    <%= image_tag("female-icon-niki.png", width: 50) %>
-  <%end%>
-  <span>
-    <%=message.content%>
-  </span>
-</p>
+<% if message.role == "assistant" %>
+  <div id="<%= dom_id message %>" class="chat chat-start">
+    <div class="chat-image avatar">
+      <div class="w-10 rounded-full bg-base-200 p-1">
+        <%= image_tag "robot-icon-niki-2.png", alt: "Bot", class: "rounded-full" %>
+      </div>
+    </div>
+    <div class="chat-header font-display text-xs opacity-70">Bot</div>
+    <div class="chat-bubble chat-bubble-primary whitespace-pre-wrap break-words"><%= message.content %></div>
+  </div>
+<% else %>
+  <div id="<%= dom_id message %>" class="chat chat-end">
+    <div class="chat-image avatar">
+      <div class="grid h-10 w-10 place-items-center rounded-full bg-neutral text-neutral-content">
+        <span class="text-xs font-bold">You</span>
+      </div>
+    </div>
+    <div class="chat-header font-display text-xs opacity-70">You</div>
+    <div class="chat-bubble chat-bubble-neutral whitespace-pre-wrap break-words"><%= message.content %></div>
+  </div>
+<% end %>

@@ -15,6 +15,8 @@ ADMIN_PASSWORD=choose-a-password bin/rails db:seed
 bin/rails server
 ```
 
+The UI uses Tailwind CSS 4 and vendored daisyUI 5. The standalone Tailwind CLI builds those assets, so Node.js is not required.
+
 Copy `.env.example` to `.env` for local values. The example file lists names only.
 
 ## Environment variables

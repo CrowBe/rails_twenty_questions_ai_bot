@@ -1,20 +1,24 @@
-<%= form_with(model: message) do |form| %>
+<%= form_with(model: message, class: "w-full") do |form| %>
   <% if message.errors.any? %>
-    <div style="color: red">
-      <h2><%= pluralize(message.errors.count, "error") %> prohibited this message from being saved:</h2>
-      <ul>
-        <% message.errors.each do |error| %>
-          <li><%= error.full_message %></li>
-        <% end %>
-      </ul>
+    <div role="alert" class="alert alert-error mb-3">
+      <div>
+        <h2 class="font-semibold"><%= pluralize(message.errors.count, "error") %> prohibited this message from being saved:</h2>
+        <ul class="list-disc pl-5">
+          <% message.errors.each do |error| %>
+            <li><%= error.full_message %></li>
+          <% end %>
+        </ul>
+      </div>
     </div>
   <% end %>
-  <div class="message-input-container">
-    <div>
-      <%= form.text_field :content, placeholder: "Reply with Yes Or No", disabled: disabled, :cols => "100", :rows => "2", :autofocus => true  %>
-    </div>
-    <div>
-      <%= form.submit "Answer", disabled: disabled,  :class => "eightbit-btn"%>
-    </div>
+
+  <div class="flex w-full items-stretch gap-2">
+    <%= form.text_field :content,
+          placeholder: "Reply with Yes or No",
+          disabled: disabled,
+          autofocus: true,
+          autocomplete: "off",
+          class: "input input-bordered min-w-0 w-full flex-1" %>
+    <%= form.submit "Answer", disabled: disabled, class: "btn btn-primary shrink-0 px-4 font-display sm:px-6" %>
   </div>
 <% end %>
