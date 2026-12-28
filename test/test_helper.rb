@@ -1,6 +1,11 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require "webmock/minitest"
+
+WebMock.disable_net_connect!(allow_localhost: true)
+
+ENV["OPENROUTER_API_KEY"] ||= "test-openrouter-key"
 
 module ActiveSupport
   class TestCase
@@ -10,30 +15,39 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Add more helper methods to be used by all tests here...
-  end
-end
+    OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 
-module ChatServiceStub
-  def stub_chat_service(reply = "Is it a person?")
-    ChatService.class_eval do
-      alias_method :call_without_stub, :call unless method_defined?(:call_without_stub)
-      define_method(:call) { |chat_history:| reply }
-    end
-    yield
-  ensure
-    ChatService.class_eval do
-      if method_defined?(:call_without_stub)
-        alias_method :call, :call_without_stub
-        remove_method :call_without_stub
+    def stub_openrouter(reply = "Is it a person?", status: 200)
+      body = if status == 200
+        { "choices" => [{ "message" => { "content" => reply } }] }.to_json
+      else
+        reply
       end
+
+      stub_request(:post, OPENROUTER_CHAT_URL).to_return(
+        status: status,
+        body: body,
+        headers: { "Content-Type" => "application/json" }
+      )
+    end
+
+    def stub_openrouter_timeout
+      stub_request(:post, OPENROUTER_CHAT_URL).to_timeout
+    end
+
+    def capture_rails_log
+      io = StringIO.new
+      original_logger = Rails.logger
+      Rails.logger = ActiveSupport::Logger.new(io)
+      yield
+      io.string
+    ensure
+      Rails.logger = original_logger
     end
   end
 end
 
 class ActionDispatch::IntegrationTest
-  include ChatServiceStub
-
   def sign_in(user = users(:player), password: "password")
     post user_sessions_path, params: { user: { name: user.name, password: password } }
   end

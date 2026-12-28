@@ -1,18 +1,20 @@
 require "json"
 require "net/http"
+require "openssl"
 require "uri"
 
 class ChatService
   DEFAULT_MODEL = "google/gemma-4-26b-a4b-it:free"
   ENDPOINT = URI("https://openrouter.ai/api/v1/chat/completions")
+  OPEN_TIMEOUT = 5
+  READ_TIMEOUT = 30
 
   class Error < StandardError; end
 
   attr_reader :message
 
-  def initialize(initial_prompt:, http: nil)
+  def initialize(initial_prompt:)
     @initial_prompt = initial_prompt
-    @http = http
   end
 
   def system_prompt
@@ -43,8 +45,9 @@ class ChatService
       temperature: 0.7
     }.to_json
 
-    response = http.request(request)
+    response = perform_request(request)
     unless response.is_a?(Net::HTTPSuccess)
+      Rails.logger.error("OpenRouter request failed with HTTP #{response.code}")
       raise Error, "OpenRouter request failed with HTTP #{response.code}"
     end
 
@@ -53,11 +56,25 @@ class ChatService
     raise Error, "OpenRouter response did not include an assistant message" if content.blank?
 
     content
+  rescue JSON::ParserError
+    Rails.logger.error("OpenRouter response was not valid JSON")
+    raise Error, "OpenRouter response was not valid JSON"
   end
 
   private
 
-  def http
-    @http || Net::HTTP
+  def perform_request(request)
+    Net::HTTP.start(
+      ENDPOINT.hostname,
+      ENDPOINT.port,
+      use_ssl: true,
+      open_timeout: OPEN_TIMEOUT,
+      read_timeout: READ_TIMEOUT
+    ) do |http|
+      http.request(request)
+    end
+  rescue Timeout::Error, SocketError, SystemCallError, OpenSSL::SSL::SSLError, IOError => error
+    Rails.logger.error("OpenRouter network error: #{error.class}")
+    raise Error, "OpenRouter request failed"
   end
 end

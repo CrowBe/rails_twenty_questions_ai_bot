@@ -21,13 +21,12 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "New Chat"
   end
 
-  test "stores the player message and a stubbed assistant reply" do
+  test "posts a question to OpenRouter and saves the parsed reply" do
     sign_in
+    stub_openrouter("Is it bigger than a breadbox?")
 
-    stub_chat_service("Is it bigger than a breadbox?") do
-      assert_difference("Message.count", 2) do
-        post messages_url, params: { message: { content: "yes" } }
-      end
+    assert_difference("Message.count", 2) do
+      post messages_url, params: { message: { content: "yes" } }
     end
 
     assert_response :redirect
@@ -41,13 +40,60 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "assistant", assistant_message.role
     assert_equal "Is it bigger than a breadbox?", assistant_message.content
     assert_equal user_message.session_id, assistant_message.session_id
+    assert_includes response.body, "Is it bigger than a breadbox?"
+
+    assert_requested :post, OPENROUTER_CHAT_URL do |request|
+      body = JSON.parse(request.body)
+      request.headers["Authorization"].to_s.start_with?("Bearer ") &&
+        request.headers["Content-Type"].to_s.include?("application/json") &&
+        body["model"] == "google/gemma-4-26b-a4b-it:free" &&
+        body["messages"].is_a?(Array) &&
+        body["messages"].any? { |message| message["role"] == "user" && message["content"] == "yes" }
+    end
+  end
+
+  test "shows a friendly error when OpenRouter returns 5xx" do
+    sign_in
+    stub_openrouter("upstream failed", status: 502)
+
+    log = capture_rails_log do
+      assert_no_difference("Message.count") do
+        post messages_url, params: { message: { content: "yes" } }
+      end
+    end
+
+    assert_redirected_to messages_url
+    follow_redirect!
+    assert_response :success
+    assert_select "p", text: "Sorry, I couldn't get a reply just now. Please try again."
+    assert_match(/Chat request failed/, log)
+    assert_no_match(/#{Regexp.escape(ENV.fetch("OPENROUTER_API_KEY"))}/, log)
+    assert_no_match(/Authorization/i, log)
+  end
+
+  test "shows a friendly error when the OpenRouter request times out" do
+    sign_in
+    stub_openrouter_timeout
+
+    log = capture_rails_log do
+      assert_no_difference("Message.count") do
+        post messages_url, params: { message: { content: "yes" } }
+      end
+    end
+
+    assert_redirected_to messages_url
+    follow_redirect!
+    assert_response :success
+    assert_select "p", text: "Sorry, I couldn't get a reply just now. Please try again."
+    assert_match(/Chat request failed/, log)
+    assert_no_match(/#{Regexp.escape(ENV.fetch("OPENROUTER_API_KEY"))}/, log)
+    assert_no_match(/Authorization/i, log)
   end
 
   test "clears only the current browser session chat history" do
     sign_in
-    stub_chat_service("Is it alive?") do
-      post messages_url, params: { message: { content: "ready" } }
-    end
+    stub_openrouter("Is it alive?")
+    post messages_url, params: { message: { content: "ready" } }
     current_session_id = Message.order(:created_at).last.session_id
     assert Message.where(session_id: current_session_id).exists?
     fixture_count = Message.where(session_id: "1").count
@@ -68,12 +114,18 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
       browser.post user_sessions_path, params: { user: { name: users(:player).name, password: "password" } }
     end
 
-    stub_chat_service("First visitor question?") do
-      first.post messages_url, params: { message: { content: "alpha thought" } }
+    stub_request(:post, OPENROUTER_CHAT_URL).to_return do |request|
+      last_user_message = JSON.parse(request.body)["messages"].reverse.find { |message| message["role"] == "user" }
+      reply = last_user_message["content"].include?("alpha") ? "First visitor question?" : "Second visitor question?"
+      {
+        status: 200,
+        body: { "choices" => [{ "message" => { "content" => reply } }] }.to_json,
+        headers: { "Content-Type" => "application/json" }
+      }
     end
-    stub_chat_service("Second visitor question?") do
-      second.post messages_url, params: { message: { content: "beta thought" } }
-    end
+
+    first.post messages_url, params: { message: { content: "alpha thought" } }
+    second.post messages_url, params: { message: { content: "beta thought" } }
 
     first.get messages_url
     second.get messages_url
