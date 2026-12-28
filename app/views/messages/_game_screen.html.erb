@@ -110,7 +110,7 @@
                   messages_path,
                   method: :post,
                   params: { message: { content: reply } },
-                  class: "btn btn-sm font-display #{@game.guess_pending? ? "btn-accent" : "btn-ghost"}",
+                  class: "btn btn-sm btn-accent font-display",
                   form: { data: { chat_role: "answer", chat_content: reply } },
                   data: { chat_target: "chip" } %>
           <% end %>

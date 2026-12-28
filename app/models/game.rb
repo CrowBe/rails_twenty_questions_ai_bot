@@ -10,11 +10,6 @@ class Game
     "thats right",
     "yes you got it"
   ].freeze
-  WRONG_GUESS_PHRASES = [
-    "wrong guess",
-    "wrong",
-    "nope"
-  ].freeze
 
   attr_reader :session_id, :rails_session
 
@@ -45,10 +40,6 @@ class Game
 
   def last_message
     messages.last
-  end
-
-  def last_assistant_message
-    assistant_messages.last
   end
 
   def started?
@@ -87,19 +78,8 @@ class Game
     status == "lost"
   end
 
-  def guess_pending?
-    playing? && last_assistant_message.present? && guess?(last_assistant_message.content)
-  end
-
   def win_confirmation?(content)
-    normalized = normalize(content)
-    return true if WIN_PHRASES.include?(normalized)
-
-    guess_pending? && %w[yes y yeah yep].include?(normalized)
-  end
-
-  def wrong_guess?(content)
-    WRONG_GUESS_PHRASES.include?(normalize(content))
+    WIN_PHRASES.include?(normalize(content))
   end
 
   def mark_won!
@@ -128,14 +108,6 @@ class Game
 
   def needs_retry?
     pending_retry.present? || awaiting_reply?
-  end
-
-  def guess?(content)
-    text = content.to_s.strip
-    text.match?(/\Ais it (a|an|the)\b/i) ||
-      text.match?(/\Aare you thinking of\b/i) ||
-      text.match?(/\Amy guess is\b/i) ||
-      text.match?(/\Ai(?:'m| am) guessing\b/i)
   end
 
   private

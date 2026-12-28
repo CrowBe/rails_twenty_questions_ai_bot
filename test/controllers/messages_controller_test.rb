@@ -130,7 +130,7 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
 
   test "returns a turbo stream with the player answer and AI reply" do
     sign_in
-    start_game("Is it alive?")
+    start_game("Is it a living thing?")
     stub_openrouter("Is it bigger than a breadbox?")
 
     post messages_url, params: { message: { content: "Yes" } }, as: :turbo_stream
@@ -141,6 +141,50 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_match(/>Yes</, response.body)
     assert_match(/Is it bigger than a breadbox\?/, response.body)
     assert_match(/Question 2 \/ 20/, response.body)
+    assert_select "#end-card", count: 0
+    assert_select "#quick-replies button", text: "Yes"
+  end
+
+  {
+    "Is it a living thing?" => "Yes",
+    "Is it a bicycle?" => "Yes",
+    "Is it an animal?" => "Yes",
+    "Is it the sun?" => "Yes",
+    "Are you thinking of a bicycle?" => "y",
+    "My guess is a bicycle." => "yeah",
+    "I'm guessing a bicycle." => "yep",
+    "I am guessing a bicycle." => "Yes"
+  }.each do |question, answer|
+    test "#{answer} to #{question} on turn one asks the next question" do
+      sign_in
+      start_game(question)
+      follow_redirect!
+      assert_select "#game-progress", text: /Question 1 \/ 20/
+
+      ["Yes", "No", "Sometimes", "Don't know", "You got it!", "Wrong guess"].each do |reply|
+        assert_select "#quick-replies form[action=?][method=post]", messages_path do
+          assert_select "input[name=?][value=?]", "message[content]", reply
+          assert_select "button:not([disabled])", text: reply
+        end
+      end
+
+      stub_openrouter("Does it live in water?")
+      assert_difference("Message.where(role: 'assistant').count", 1) do
+        assert_difference("Message.where(role: 'user').count", 1) do
+          post messages_url, params: { message: { content: answer } }
+        end
+      end
+
+      assert_redirected_to messages_url
+      follow_redirect!
+      assert_response :success
+      assert_equal [answer, "Does it live in water?"], Message.order(:created_at, :id).last(2).map(&:content)
+      assert_select "#game-progress", text: /Question 2 \/ 20/
+      assert_select "#end-card", count: 0
+      assert_select "#quick-replies button:not([disabled])", text: "Yes"
+      assert_select "#answer-form"
+      assert_requested :post, OPENROUTER_CHAT_URL, times: 2
+    end
   end
 
   test "builds a fresh prompt with the live question count and prior questions" do
@@ -189,7 +233,9 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
 
   test "marks the game won when the player confirms the guess" do
     sign_in
-    start_game("Is it a bicycle?")
+    start_game("Is it alive?")
+    follow_redirect!
+    assert_select "#quick-replies button:not([disabled])", text: "You got it!"
 
     assert_no_difference("Message.where(role: 'assistant').count") do
       post messages_url, params: { message: { content: "You got it!" } }
@@ -200,24 +246,40 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Play Again"
     assert_select "#quick-replies", count: 0
     assert_select "#answer-form", count: 0
+    assert_requested :post, OPENROUTER_CHAT_URL, times: 1
   end
 
-  test "marks the game lost after 20 questions without a win" do
-    sign_in
-    start_game("Question 1?")
-    session_id = Message.order(:created_at).last.session_id
+  ["No", "Yes", "y", "yeah", "yep", "Wrong guess"].each do |final_answer|
+    test "#{final_answer} loses at the question limit after wrong guesses keep playing" do
+      sign_in
+      start_game("Is it a bicycle?")
 
-    2.upto(20) do |number|
-      Message.create!(session_id: session_id, role: "user", content: "No")
-      Message.create!(session_id: session_id, role: "assistant", content: "Question #{number}?")
+      2.upto(20) do |number|
+        stub_openrouter("Is it an animal #{number}?")
+        assert_difference("Message.where(role: 'assistant').count", 1) do
+          post messages_url, params: { message: { content: "Wrong guess" } }
+        end
+
+        assert_redirected_to messages_url
+        follow_redirect!
+        assert_select "#game-progress", text: /Question #{number} \/ 20/
+        assert_select "#end-card", count: 0
+        assert_select "#quick-replies button:not([disabled])", text: "Wrong guess"
+      end
+
+      assert_no_difference("Message.where(role: 'assistant').count") do
+        assert_difference("Message.where(role: 'user').count", 1) do
+          post messages_url, params: { message: { content: final_answer } }
+        end
+      end
+
+      follow_redirect!
+      assert_select "#end-card", text: /You stumped the bot after 20 questions!/
+      assert_select "button", text: "Play Again"
+      assert_select "#quick-replies", count: 0
+      assert_select "#answer-form", count: 0
+      assert_requested :post, OPENROUTER_CHAT_URL, times: 20
     end
-
-    post messages_url, params: { message: { content: "No" } }
-
-    follow_redirect!
-    assert_select "#end-card", text: /You stumped the bot after 20 questions!/
-    assert_select "button", text: "Play Again"
-    assert_select "#quick-replies", count: 0
   end
 
   test "keeps the player answer and shows retry when OpenRouter returns 5xx" do
