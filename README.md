@@ -38,9 +38,11 @@ bundle exec bundler-audit check --update
 
 ## Railway
 
-The repo builds from the `Dockerfile`. `railway.json` starts the app with `./bin/rails server`. The container entrypoint runs `bin/rails db:prepare` before the server starts, and Puma listens on `$PORT`.
+The repo builds from the `Dockerfile`. `railway.json` selects that Dockerfile, starts the app with `./bin/rails server`, and health-checks `/up`. The container entrypoint starts as root only long enough to make `/rails/storage` and cache directories writable by the `rails` user, then drops privileges, runs `bin/rails db:prepare`, and starts the server. Puma listens on `$PORT`. Leave `RAILWAY_RUN_UID` unset; the entrypoint already drops to `rails`.
 
-1. Create a Railway service from this repository.
+Connect the Railway service to this GitHub repository and branch `main`. Pushes to `main` then deploy automatically. The GitHub branch is a Railway service source setting; it is not selected by `railway.json`.
+
+1. Create a Railway service from this repository and set the source branch to `main`.
 2. Attach a volume. Mount it at `/rails/storage`, or mount it elsewhere and set `DATABASE_PATH` to a file on that volume, for example `/data/production.sqlite3`.
 3. Set `SECRET_KEY_BASE` or `RAILS_MASTER_KEY`, `ADMIN_PASSWORD`, and `OPENROUTER_API_KEY`. Optionally set `OPENROUTER_MODEL` to another `:free` model.
 4. Deploy. There is no separate release command: `db:prepare` runs from `bin/docker-entrypoint` when the server starts.

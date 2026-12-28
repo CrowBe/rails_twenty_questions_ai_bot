@@ -66,7 +66,7 @@ class MessagesController < ApplicationController
         session[:num_questions] = num_questions.to_i + 1
         # If we get here we have successfully created a message and a reply and saved them so return to the chat screen with a fresh list of messages
         @messages = Message.where(session_id: session_id).order(created_at: :desc)
-        redirect_to messages_url(@messages), notice: "Message was successfully created."
+        redirect_to messages_url, notice: "Message was successfully created."
       
         # rescue failed message save and raise error, undo user message create as well
       rescue ActiveRecord::RecordInvalid
