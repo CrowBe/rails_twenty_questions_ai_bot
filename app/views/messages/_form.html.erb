@@ -1,4 +1,4 @@
-<%= form_with(model: message, class: "w-full") do |form| %>
+<%= form_with(model: message, id: "answer-form", class: "w-full", data: { chat_role: "answer" }) do |form| %>
   <% if message.errors.any? %>
     <div role="alert" class="alert alert-error mb-3">
       <div>
@@ -16,9 +16,13 @@
     <%= form.text_field :content,
           placeholder: "Reply with Yes or No",
           disabled: disabled,
-          autofocus: true,
+          autofocus: !disabled,
           autocomplete: "off",
+          data: { chat_target: "input" },
           class: "input input-bordered min-w-0 w-full flex-1" %>
-    <%= form.submit "Answer", disabled: disabled, class: "btn btn-primary shrink-0 px-4 font-display sm:px-6" %>
+    <%= form.submit "Answer",
+          disabled: disabled,
+          data: { chat_target: "submit" },
+          class: "btn btn-primary shrink-0 px-4 font-display sm:px-6" %>
   </div>
 <% end %>
